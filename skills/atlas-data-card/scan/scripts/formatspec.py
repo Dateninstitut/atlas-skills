@@ -436,6 +436,13 @@ class Cache:
         os.close(descriptor)
         self.path = str(path)
         self.db = sqlite3.connect(portable.plain(self.path), isolation_level=None)
+        try:
+            self.prepare()
+        except BaseException:
+            self.db.close()             # a damaged cache is removed next, and Windows removes no file that is still open
+            raise
+
+    def prepare(self):
         self.db.execute('PRAGMA journal_mode=' + ('DELETE' if portable.is_network_path(self.path) else 'WAL'))
         self.db.execute('PRAGMA synchronous=NORMAL')
         self.db.execute('CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)')
@@ -565,14 +572,12 @@ class Cache:
         self.saved = time.monotonic()
 
     def close(self):
-        try:
-            self.db.execute('COMMIT')
-        except sqlite3.OperationalError:
-            pass
-        try:
-            self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-        finally:
-            self.db.close()
+        for statement in ('COMMIT', 'PRAGMA wal_checkpoint(TRUNCATE)'):
+            try:
+                self.db.execute(statement)
+            except sqlite3.DatabaseError:       # nothing to commit, a full disk or a damaged cache
+                pass
+        self.db.close()
 
 
 # --------------------------------------------------------------------------- worker

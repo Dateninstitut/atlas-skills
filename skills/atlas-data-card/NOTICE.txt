@@ -17,7 +17,7 @@ What was changed:
 - scan/scripts: files that differ from the original say so in their first line. spec_content.py and spec_language.py are unchanged.
 - Four industries with their own file types, and UTF-8 names in archive listings on macOS.
 - The listing (scan/walk.py), the saved progress (scan/saved.py), the command (start.py, scan/scanner.py, scan/engine.py) and the
-  file inventory in spec.json and Inventory.xlsx (scan/tables.py, scan/book.py, scan/records.py, scan/contents.py,
-  scan/structure.py, scan/categories.py, scan/projects.py) are additions. So are the counts of code, commits and exported
+  file inventory in spec.json (scan/tables.py, scan/records.py, scan/contents.py, scan/structure.py, scan/categories.py,
+  scan/projects.py) are additions. So are the counts of code, commits and exported
   records (scan/scripts/measures.py, scan/repositories.py, scan/exports.py).
 - datacard.py, questions.py, spec_calibration.py and the original references were left out.

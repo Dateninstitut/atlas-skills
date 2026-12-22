@@ -1,4 +1,4 @@
-"""The tables of a result, made once and written three times: to spec.json, Inventory.xlsx and Data Card.pdf.
+"""The tables of a result, made once and written twice: to spec.json and Data Card.pdf.
 
     File inventory    Crawl, Full dataset, Totals, Key figures, Contents, By category, the formats of the main kind, Top-level folders,
                       Not read or not counted, and where there are any: Programming languages, Commits by year, CAD programs, Game engines
@@ -136,7 +136,7 @@ def facts_of_mail(inventory):
 
 
 def first_page(inventory, found, history, facts, structure, spec, storage, created, system_disk):
-    """The sheet "File inventory": {title: {label: value} or a table}."""
+    """The part "File inventory": {title: {label: value} or a table}."""
     several = inventory.several
     main_labels, unique_label = TOTALS
     totals = {'Files': inventory.files, 'Folders': inventory.folders, 'Total size (GB)': gigabytes(inventory.bytes),
@@ -197,7 +197,7 @@ def first_page(inventory, found, history, facts, structure, spec, storage, creat
 
 
 # --------------------------------------------------------------------------- the lists
-def _files(inventory, found, when):
+def _files(inventory, found):
     several, coded = inventory.several, EDITION == 'cad'
     for position, (entry, kind, year) in enumerate(inventory.file_rows(), 1):
         tree, key = inventory.trees[entry.root], kind[0]
@@ -205,7 +205,7 @@ def _files(inventory, found, when):
         folder = tree.ids[parent] if parent else IN_ROOT
         row = [inventory.file_id(position), tree.top_ids[parent] if parent else IN_ROOT, folder,
                None if 'suffix' in key else key.lower() if key != 'Other' else inventory.unregistered_of.get(position), inventory.shown[position - 1],
-               contents.LABELS[found.of[position - 1]], entry.size, None if year == UNKNOWN else when(entry.mtime_ns), *inventory.status_of(position)]
+               contents.LABELS[found.of[position - 1]], entry.size, None if year == UNKNOWN else moment(entry.mtime_ns), *inventory.status_of(position)]
         if coded:
             row.append(inventory.project_of(entry))
         yield [f'Source {entry.root + 1}', *row] if several else row
@@ -219,8 +219,8 @@ def _folders(inventory):
             yield [f'Source {number}', *row] if inventory.several else row
 
 
-def lists(inventory, found, when=moment):
-    """(name, columns, rows, number of rows) of every list. when: how a time is written."""
+def lists(inventory, found):
+    """(name, columns, rows, number of rows) of every list."""
     head = ['Source'] if inventory.several else []
     years = [[None if year == UNKNOWN else year, row[0], gigabytes(row[1]), *row[2:], inventory.unique_years[year][0], gigabytes(inventory.unique_years[year][1])]
              for year, row in sorted(inventory.years.items(), key=lambda item: (item[0] == UNKNOWN, item[0]))]
@@ -234,7 +234,7 @@ def lists(inventory, found, when=moment):
                      for source, folder, commits, start, end, *rest in found.repositories), len(found.repositories)))
     return [*out, ('Folders', [*head, 'Folder ID (incl. subfolders)', 'Depth', 'Files', 'Size (GB)', *COLUMNS], _folders(inventory), inventory.folders),
             ('All Files', [*head, 'File ID', 'Top-level folder', 'Folder ID', 'Ext', 'Category', 'Content', 'Size (bytes)', 'Modified (UTC)', 'Status', 'Duplicate of',
-                           *(['Project ID'] if EDITION == 'cad' else [])], _files(inventory, found, when), inventory.files),
+                           *(['Project ID'] if EDITION == 'cad' else [])], _files(inventory, found), inventory.files),
             ('By Year', ['Last-modified year', 'Files', 'Size (GB)', *COLUMNS, 'Unique files', 'Unique size (GB)'], iter(years), len(years))]
 
 

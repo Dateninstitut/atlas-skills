@@ -9,6 +9,7 @@ import csv
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import sqlite3
 import stat
@@ -17,7 +18,6 @@ import sys
 import tempfile
 import time
 
-import book
 import card
 import contents
 from drives import is_system_disk, kind, plain
@@ -169,7 +169,7 @@ class Progress:
         self.emit('reading', files=self.files, bytes=self.size, done=self.done, read=self.done_size, continued=self.continued, left=left)
         if now - self.noted > 10:
             self.noted = now
-            saved.write(self.folder, files=self.files, done=self.done)
+            note([self])
 
 
 @contextmanager
@@ -273,11 +273,11 @@ def save_place(path):
 
 
 def save_json(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8', newline='\n')
 
 
 def write_names(folder, inventory, roots, left_out):
-    """The list that connects the IDs in the workbook with names. It stays on this computer."""
+    """The list that connects the IDs in spec.json with names. It stays on this computer."""
     folder.mkdir(mode=0o700)
     bases = [plain(root) for root in roots]
 
@@ -315,15 +315,13 @@ def publish(staged, place, created):
         target = place / (name if number == 1 else f'{name} ({number})')
         if not target.exists():
             try:
-                os.rename(staged, target)
+                portable.retry(lambda: os.rename(staged, target))
                 return target
-            except FileExistsError:
-                continue
             except OSError:
                 if target.exists():
                     continue
                 raise
-    raise Problem(f'The result cannot be saved in {place}. Choose another folder.')
+    raise FileExistsError(f'{name} exists already')
 
 
 def counted_down(total, emit):
@@ -363,14 +361,18 @@ def run(sources, save, *, emit, work=None, include=(), workers=None, stop_after=
                 try:
                     result = _scan(roots, place, folder, emit, on_issue, own, allowed, workers, stop_after, reading, issues)
                     break
-                except sqlite3.DatabaseError:
+                except sqlite3.DatabaseError as error:
+                    fault = getattr(error, 'sqlite_errorcode', 0) & 0xff
+                    if fault == sqlite3.SQLITE_FULL:
+                        note(reading)
+                        raise Interrupted('The disk of this computer is full. The finished part is saved. Free some space, then start the same scan again to continue.') from error
                     # The saved part cannot be read, for example after a power cut. It is only a shortcut: read again.
-                    if attempt == 2:
+                    if attempt == 2 or fault not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
                         raise
                     issues.clear()
                     emit('notice', text='The saved part of this scan could not be read. The scan starts from the beginning.')
                     for name in (saved.CACHE, saved.CACHE + '-wal', saved.CACHE + '-shm', saved.CACHE + '-journal'):
-                        (folder / name).unlink(missing_ok=True)
+                        portable.remove_file(folder / name)
     except formatspec.SourceLost as error:
         note(reading)
         name = plain(roots[error.args[0]])
@@ -389,9 +391,12 @@ def run(sources, save, *, emit, work=None, include=(), workers=None, stop_after=
 
 
 def note(reading):
-    """Write down how far an interrupted scan came, for the offer to continue it."""
+    """Write down how far the scan came, for the offer to continue it. A note that cannot be written ends no scan."""
     for progress in reading[-1:]:
-        saved.write(progress.folder, files=progress.files, done=progress.done)
+        try:
+            saved.write(progress.folder, files=progress.files, done=progress.done)
+        except OSError:
+            pass
 
 
 def _scan(roots, place, folder, emit, on_issue, own, allowed, workers, stop_after, reading, issues):
@@ -455,11 +460,12 @@ def _scan(roots, place, folder, emit, on_issue, own, allowed, workers, stop_afte
     found = contents.Contents(inventory, [[path.rpartition('/')[0] for path in listing.git] + listing.bare + listing.linked for listing in listings.lists], history)
     members, _ = facts_of(spec, checks)
     facts = dict(members=members, new_members=(spec.get('archives') or {}).get('total', {}).get('new_files', 0), messages=checks.messages)
-    rows = 2 * (inventory.files + inventory.folders)
+    rows = inventory.files + inventory.folders
     counted = counted_down(rows, emit)
     emit('writing', rows=rows, done=0)
-    staged = Path(tempfile.mkdtemp(prefix='.atlas-scan-', dir=place))
+    staged = place / f'.atlas-scan-{secrets.token_hex(8)}'       # with the rights of its place; Windows would keep those of tempfile for good
     try:
+        staged.mkdir()
         for name, data in (('spec.json', spec), ('profile.json', profile)):
             save_json(staged / name, data)
         report.read(staged / 'profile.json', staged / 'spec.json')
@@ -471,12 +477,12 @@ def _scan(roots, place, folder, emit, on_issue, own, allowed, workers, stop_afte
         with open(staged / 'Data Card.pdf', 'xb') as stream:
             card.write_card(stream, page, inventory, found, history, spec, storage, created, system_disk, profile['scope']['enumeration_complete'])
         tables.add_inventory(staged / 'spec.json', page, inventory, found, counted)
-        with open(staged / 'Inventory.xlsx', 'xb') as stream:
-            book.write_book(stream, page, inventory, found, created, counted)
         write_names(staged / PRIVATE, inventory, roots, [*((BY_NAME, row['files'], *row['identity']) for row in listings.choices), *issues])
         if os.name != 'nt':
             os.chmod(staged, 0o755)
         target = publish(staged, place, created)
+    except OSError as error:
+        raise Problem(f'The result cannot be saved in {place}: {error.strerror or error}. The finished part is kept. Start the same scan again, if needed with another folder.') from error
     finally:
         if staged.exists():
             portable.remove_tree(staged)

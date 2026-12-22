@@ -63,13 +63,13 @@ def write(folder, **values):
     row = {**(read(folder) or {}), **values, 'last': now().isoformat()}
     path = folder / (META + '.new')
     path.write_text(json.dumps(row, ensure_ascii=True), encoding='utf-8')
-    os.replace(path, folder / META)
+    portable.retry(lambda: os.replace(path, folder / META))
     return row
 
 
 def read(folder):
     try:
-        row = json.loads((folder / META).read_text(encoding='utf-8'))
+        row = json.loads(portable.retry(lambda: (folder / META).read_text(encoding='utf-8')))
         return row if isinstance(row, dict) else None
     except (OSError, ValueError):
         return None

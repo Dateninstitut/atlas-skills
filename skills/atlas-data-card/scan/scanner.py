@@ -100,12 +100,20 @@ def summary(result):
     return '\n'.join(lines + ['', f'Saved in {result["folder"]}', '', 'Add spec.json to your project in Atlas. Keep the folder "Private - do not send" on this computer.'])
 
 
+def confirmed():
+    """A typed yes. An agent has no keyboard; Windows takes its empty input for one and then finds nothing to read."""
+    try:
+        return sys.stdin.isatty() and input('Type yes to start: ').strip().lower() == 'yes'
+    except EOFError:
+        return False
+
+
 def command_line(options, engine, brand):
     output = options.output or default_output()
     roots = engine.choose(options.source)
     if not options.yes:
         print('\n'.join(['Selected:', *(f'  {engine.plain(root)}' for root in roots), f'Result: {output}', '', CONFIRM.format(company=brand['company'])]))
-        if not sys.stdin.isatty() or input('Type yes to start: ').strip().lower() != 'yes':
+        if not confirmed():
             print('Not started. Add --yes to confirm.', file=sys.stderr)
             return 2
     result = engine.run([str(root) for root in roots], output, emit=Terminal(), work=options.work, include=options.include, workers=options.workers, stop_after=options.stop_after)

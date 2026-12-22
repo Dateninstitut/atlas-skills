@@ -8,6 +8,9 @@ on:
   workflow_call:
 permissions:
   contents: read
+concurrency:                # a newer push replaces the tests of the one before
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   scan:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}

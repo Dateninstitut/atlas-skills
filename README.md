@@ -10,7 +10,6 @@ One folder with:
 |---|---|
 | `spec.json` | The file you add to Atlas: the data format specification and the full file inventory |
 | `Data Card.pdf` | The same numbers as a report of about three pages |
-| `Inventory.xlsx` | The file inventory as a workbook |
 | `profile.json` | How the numbers were measured |
 | `Private - do not send` | The names of your files and folders behind the IDs, with a checksum of every file. It stays with you |
 
@@ -28,7 +27,7 @@ Tickets, chats and customer records are counted from exports, for example from J
 ## What stays private
 
 - Everything runs on your computer. The scan reads only the drives and folders you name and never changes, moves or deletes a file.
-- `spec.json`, `profile.json`, the PDF and the workbook hold counts, sizes, dates and IDs only: no file names, folder names, client names, project numbers, e-mail addresses or text.
+- `spec.json`, `profile.json` and the PDF hold counts, sizes, dates and IDs only: no file names, folder names, client names, project numbers, e-mail addresses or text.
 - Of a Git repository, only the number and dates of its commits and the number of authors are kept.
 - Files and folders named like a store for keys or passwords are not opened.
 - Nothing is sent automatically. During the scan, network access is off. Only the setup downloads the Python packages from PyPI, never your data.

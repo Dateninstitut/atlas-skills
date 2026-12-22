@@ -49,7 +49,7 @@ OWN_RESULT = re.compile(r'Atlas scan \d{4}-\d\d-\d\d \d\d-\d\d(?: \(\d+\))?')
 
 
 def own_result(folder, name):
-    return bool(OWN_RESULT.fullmatch(name)) and (folder / name / 'spec.json').is_file() and (folder / name / 'Inventory.xlsx').is_file()
+    return bool(OWN_RESULT.fullmatch(name)) and (folder / name / 'spec.json').is_file() and (folder / name / 'profile.json').is_file()
 
 
 class RecheckEntry:

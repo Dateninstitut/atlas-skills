@@ -10,6 +10,7 @@ import re
 import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -59,25 +60,6 @@ def result_of(out):
     return folders[0]
 
 
-def tables(path):
-    from openpyxl import load_workbook
-    book = load_workbook(path)
-    return {sheet.title: [list(row) for row in sheet.iter_rows(values_only=True)] for sheet in book}
-
-
-def blocks(rows):
-    """The blocks of the first tab by title: {title: [row, …]}."""
-    found, title = {}, None
-    for number, row in enumerate(rows):
-        filled = [value for value in row if value is not None]
-        if len(filled) == 1 and (number == 0 or not any(value is not None for value in rows[number - 1])):
-            title = filled[0]
-            found[title] = []
-        elif title and filled:
-            found[title].append(row)
-    return found
-
-
 def spec_of(folder):
     return json.loads((folder / 'spec.json').read_text(encoding='utf-8'))
 
@@ -116,8 +98,16 @@ class FourIndustries(unittest.TestCase):
 
     def test_files_of_the_result(self):
         for folder in self.results.values():
-            self.assertEqual(sorted(p.name for p in folder.iterdir()), ['Data Card.pdf', 'Inventory.xlsx', 'Private - do not send', 'profile.json', 'spec.json'])
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ['Data Card.pdf', 'Private - do not send', 'profile.json', 'spec.json'])
             self.assertEqual((folder / 'Data Card.pdf').read_bytes()[:5], b'%PDF-')
+            self.assertNotIn(b'\r', (folder / 'spec.json').read_bytes())                        # the same bytes on every system
+            # The result has the rights of the place it lies in. The names are for this account only.
+            both = folder, folder / 'Private - do not send'
+            if os.name == 'nt':
+                shown = [subprocess.run(['icacls', str(path)], stdout=subprocess.PIPE, encoding='utf-8', errors='replace', check=True).stdout for path in both]
+                self.assertEqual(['(I)' in text for text in shown], [True, False], shown)      # (I): inherited from the folder above
+            else:
+                self.assertEqual([stat.S_IMODE(path.stat().st_mode) for path in both], [0o755, 0o700])
         # Kept only because a folder was left out by its name and may still be included, and only until --forget.
         kept = self.place / 'work' / 'Atlas scan'
         self.assertTrue(all(json.loads((folder / 'scan.json').read_text())['finished'] for folder in kept.iterdir()))
@@ -198,7 +188,7 @@ class FourIndustries(unittest.TestCase):
             self.assertEqual(sum(row['Unique files'] for row in by_year), page['Totals']['Unique files by content'])
 
     def test_inventory_in_the_json(self):
-        """The main output: the inventory form with its lists, inside spec.json. Inventory.xlsx holds the same tables."""
+        """The main output: the inventory form with its lists, inside spec.json."""
         for edition, folder in self.results.items():
             spec = spec_of(folder)
             self.assertEqual(list(spec)[-2:], ['atlas', 'inventory'])
@@ -223,17 +213,6 @@ class FourIndustries(unittest.TestCase):
             self.assertNotRegex(text, r'\d[eE][-+]?\d')
             for row in rows_of(data['All Files']):
                 self.assertRegex(row['Modified (UTC)'] or '2000-01-01T00:00:00Z', r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
-            # The workbook says the same.
-            sheets = tables(folder / 'Inventory.xlsx')
-            self.assertEqual(list(sheets), list(data)[1:])
-            for name in list(data)[2:]:
-                rows = [[value.strftime('%Y-%m-%dT%H:%M:%SZ') if hasattr(value, 'strftime') else None if value == 'Unknown' else value for value in row] for row in sheets[name]]
-                self.assertEqual(rows, [data[name]['columns'], *data[name]['rows']], name)
-            first = blocks(sheets['File inventory'])
-            self.assertEqual(list(first), list(page))
-            for title, value in page.items():
-                want = [value['columns'], *value['rows']] if 'columns' in value else [[label, item] for label, item in value.items() if item is not None]
-                self.assertEqual([row[:len(line)] for row, line in zip(first[title], want, strict=True)], want, title)
 
     def test_report_to_read(self):
         """Data Card.pdf: one typeface in three sizes, each section and each line once, and the numbers of the inventory."""
@@ -260,13 +239,10 @@ class FourIndustries(unittest.TestCase):
             self.assertNotIn('1 GB is', words)          # this small report counts in bytes
 
     def test_nothing_private_in_what_is_shared(self):
-        from zipfile import ZipFile
         secrets = [b'private-name', b'drive a', b'anfrage', b'angebot', b'bracket', b'playtest notes', b'unlistedtype', b'patient_full_name', b'test person',
                    b'example.invalid', b'keychain', str(self.place).lower().encode(), Path.home().name.lower().encode()]
         for folder in self.results.values():
             shared = {name: (folder / name).read_bytes() for name in ('spec.json', 'profile.json')}
-            with ZipFile(folder / 'Inventory.xlsx') as book:
-                shared.update({name: book.read(name) for name in book.namelist()})
             shared['pdf'] = text_of(folder)[1].encode()
             for name, data in shared.items():
                 for secret in secrets:
@@ -388,7 +364,6 @@ class Interruptions(unittest.TestCase):
         one, two = result_of(one), result_of(two)
         for name in ('spec.json', 'profile.json'):
             self.assertEqual(*(without_time(json.loads((folder / name).read_text(encoding='utf-8'))) for folder in (one, two)), name)
-        self.assertEqual(tables(one / 'Inventory.xlsx'), tables(two / 'Inventory.xlsx'))
         for name in ('File names.csv', 'Folder names.csv'):
             self.assertEqual(*((folder / 'Private - do not send' / name).read_bytes() for folder in (one, two)), name)
 
@@ -469,7 +444,7 @@ class Interruptions(unittest.TestCase):
         for side in ('-wal', '-shm'):
             Path(str(cache) + side).unlink(missing_ok=True)
         self.assertIn('The scan starts from the beginning', scan('gaming', self.drives, self.place / 'out', work))
-        self.assertEqual(json.loads((result_of(self.place / 'out') / 'spec.json').read_text())['totals']['held_files'], 100)
+        self.assertEqual(spec_of(result_of(self.place / 'out'))['totals']['held_files'], 100)
 
 
 class StartFile(unittest.TestCase):
@@ -601,10 +576,10 @@ class Places(unittest.TestCase):
         (data / 'inner').mkdir(parents=True)
         (data / 'one.txt').write_text('one')
         (data / 'inner' / 'two.txt').write_text('two')
-        for _ in range(2):                               # the second scan does not count the result of the first one
-            scan('general', [data / 'inner', data], data / 'results', self.place / 'work')
+        for _ in range(2):                               # neither the result of the first scan nor what the scanner keeps for itself is counted
+            scan('general', [data / 'inner', data], data / 'results', data / 'work')
         for folder in (data / 'results').iterdir():
-            self.assertEqual(json.loads((folder / 'spec.json').read_text())['totals']['held_files'], 2)
+            self.assertEqual(spec_of(folder)['totals']['held_files'], 2)
         self.assertEqual(len(list((data / 'results').iterdir())), 2)
 
     def test_start_disk_leaves_out_the_system(self):

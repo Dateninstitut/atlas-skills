@@ -340,7 +340,7 @@ def open_at(directory, name, flags, mode=0o600):
     else:
         disposition = OPEN_EXISTING
     # A lock or report file that another program (a virus scanner) still holds, or that is still being deleted, is retried briefly.
-    handle = _retry(lambda: _handle(path, access, SHARE_READ | SHARE_WRITE | SHARE_DELETE, disposition, FLAG_OPEN_REPARSE_POINT))
+    handle = retry(lambda: _handle(path, access, SHARE_READ | SHARE_WRITE | SHARE_DELETE, disposition, FLAG_OPEN_REPARSE_POINT))
     try:
         attributes, tag = _attribute_tag(handle)
         if attributes & ATTRIBUTE_REPARSE_POINT and tag & NAME_SURROGATE:
@@ -359,7 +359,7 @@ def _transient(error):
     return WINDOWS and (isinstance(error, PermissionError) or error.errno == errno.ENOTEMPTY)
 
 
-def _retry(action, attempts=20):
+def retry(action, attempts=20):
     """Run action; on Windows retry briefly while another program (a virus scanner, an indexer) still holds the file."""
     for attempt in range(attempts):
         try:
@@ -375,7 +375,7 @@ def replace_at(directory, source, target):
         os.replace(source, target, src_dir_fd=directory, dst_dir_fd=directory)
         return
     base = directory_path(directory)
-    _retry(lambda: os.replace(os.path.join(base, source), os.path.join(base, target)))
+    retry(lambda: os.replace(os.path.join(base, source), os.path.join(base, target)))
 
 
 def unlink_at(directory, name):
@@ -414,7 +414,7 @@ def _writable_and_again(function, path, *_):
     except OSError:
         pass
     try:
-        _retry(lambda: function(path), attempts=8)
+        retry(lambda: function(path), attempts=8)
     except OSError:
         pass
 

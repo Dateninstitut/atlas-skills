@@ -60,10 +60,14 @@ class Environment:
         base = saved.private(saved.base(work))
         key = hashlib.sha256(LOCK.read_bytes() + repr((sys.version, sys.base_prefix)).encode()).hexdigest()[:16]
         self.saved, self.work, self.place = saved, work, base / ('python-' + key)
-        self.python = self.place / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
         self.guard_file = base / 'python.lock'
         self.guard = os.open(self.guard_file, os.O_RDWR | os.O_CREAT, 0o600)
         self.mine = None
+
+    @property
+    def python(self):
+        """The Python of the environment. Windows moves what the Python of the Microsoft Store writes; only the real place can be started."""
+        return Path(os.path.realpath(self.place / 'Scripts/python.exe')) if os.name == 'nt' else self.place / 'bin/python'
 
     def alone(self):
         """Wait until no other start sets up or removes an environment."""
