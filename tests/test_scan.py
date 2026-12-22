@@ -88,6 +88,8 @@ class FourIndustries(unittest.TestCase):
     def setUpClass(cls):
         cls.place = Path(tempfile.mkdtemp(prefix='atlas-test-')).resolve()
         cls.drives = samples.make(cls.place / 'data')
+        if os.name == 'nt':                             # everybody may read here, and in every folder made here with the usual rights
+            subprocess.run(['icacls', str(cls.place), '/grant', '*S-1-1-0:(OI)(CI)(RX)'], stdout=subprocess.DEVNULL, check=True)
         with ThreadPoolExecutor(4) as pool:
             cls.logs = dict(zip(EDITIONS, pool.map(lambda e: scan(e, cls.drives, cls.place / e, cls.place / 'work'), EDITIONS)))
         cls.results = {edition: result_of(cls.place / edition) for edition in EDITIONS}
@@ -105,7 +107,7 @@ class FourIndustries(unittest.TestCase):
             both = folder, folder / 'Private - do not send'
             if os.name == 'nt':
                 shown = [subprocess.run(['icacls', str(path)], stdout=subprocess.PIPE, encoding='utf-8', errors='replace', check=True).stdout for path in both]
-                self.assertEqual(['(I)' in text for text in shown], [True, False], shown)      # (I): inherited from the folder above
+                self.assertEqual(['Everyone' in text for text in shown], [True, False], shown)
             else:
                 self.assertEqual([stat.S_IMODE(path.stat().st_mode) for path in both], [0o755, 0o700])
         # Kept only because a folder was left out by its name and may still be included, and only until --forget.

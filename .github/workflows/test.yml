@@ -38,6 +38,7 @@ jobs:
         run: python -B tests/test_scan.py
       # What a data partner does: unpack the release, run the one command with its own setup from PyPI, continue once.
       - name: The release from start to finish
+        if: ${{ !cancelled() }}
         run: |
           sh scripts/build_release.sh
           mkdir partner && tar -xzf dist/atlas-data-card-v*.tar.gz -C partner
