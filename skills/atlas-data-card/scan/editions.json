@@ -1,0 +1,92 @@
+{
+ "version": "4.0.0",
+ "editions": {
+  "general": {
+   "name": "General",
+   "title": "General business",
+   "protected_extensions": "p12 pfx pem key keystore jks kdbx kdb ppk csr p8 p7b spc keychain gpg pgp ovpn mobileprovision",
+   "hash_only": "der asc cer crt",
+   "main": {
+    "columns": [
+     [
+      "Documents",
+      [
+       "PDF",
+       "Spreadsheet / document",
+       "Documents",
+       "Spreadsheets",
+       "Presentations",
+       "Signed documents"
+      ]
+     ]
+    ]
+   }
+  },
+  "cad": {
+   "name": "CAD",
+   "title": "CAD and engineering",
+   "protected_extensions": "p12 pfx pem key keystore jks kdbx kdb ppk cer crt der csr p8 p7b spc keychain gpg pgp ovpn asc mobileprovision",
+   "hash_only": "",
+   "main": {
+    "columns": [
+     [
+      "3D files",
+      [
+       "CAD part",
+       "CAD assembly",
+       "Neutral / mesh 3D",
+       "3D model / scene (DCC)"
+      ]
+     ],
+     [
+      "Drawings",
+      [
+       "CAD drawing",
+       "2D CAD (DWG/DXF)"
+      ]
+     ]
+    ]
+   }
+  },
+  "lab": {
+   "name": "Bio",
+   "title": "Bio and laboratory",
+   "protected_extensions": "p12 pfx pem key keystore jks kdbx kdb ppk cer crt der csr p8 p7b keychain gpg pgp ovpn mobileprovision",
+   "hash_only": "asc",
+   "main": {
+    "columns": [
+     [
+      "Data files",
+      [
+       "Instrument and signal files",
+       "Imaging",
+       "Sequence and alignment",
+       "Research tables and arrays",
+       "Molecules and structures",
+       "Restricted formats"
+      ]
+     ]
+    ]
+   }
+  },
+  "gaming": {
+   "name": "Gaming",
+   "title": "Gaming",
+   "protected_extensions": "p12 pfx pem key keystore jks kdbx kdb ppk cer crt der csr p8 p7b spc keychain gpg pgp ovpn asc mobileprovision",
+   "hash_only": "",
+   "main": {
+    "columns": [
+     [
+      "Game files",
+      [
+       "Game projects and replays",
+       "3D model / scene (DCC)",
+       "Textures and materials",
+       "Game audio banks"
+      ]
+     ]
+    ]
+   }
+  }
+ }
+}

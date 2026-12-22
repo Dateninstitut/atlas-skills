@@ -1,0 +1,6 @@
+interface:
+  display_name: "Atlas Data Card"
+  short_description: "Scan selected drives or folders once and create the file inventory and Data Card for Atlas"
+  default_prompt: "Create an Atlas Data Card. The industry is: <general, cad, bio or gaming>. The full archive is in: <absolute path>. Put the report in: <absolute path to a separate folder>"
+policy:
+  allow_implicit_invocation: false

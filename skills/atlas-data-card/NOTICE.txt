@@ -1,0 +1,23 @@
+Atlas Data Card 4.0.0
+Daten Institut, https://dateninstitut.ch
+
+This skill is adapted from the TGDC Data Card 1.6.0 of The General Data Company (TGDC).
+Source: https://github.com/The-General-Data-Company/tgdc-skills/releases/tag/tgdc-data-card-v1.6.0
+SHA-256 of the original release: d84ddbc1d3f8d74038cfb51ca5e5c4ff9cf298ecaca845a7c69acab6348f4644
+
+It keeps the Apache License 2.0 in LICENSE.txt. No affiliation with or endorsement by The General Data Company is implied.
+Its name and logo are not used, apart from this statement of origin.
+
+What was changed:
+- Name and contact, the skill text, the partner guide and the prompt.
+- The report was written anew (scan/card.py). Of report.py and spec_report.py only the checks of both JSON files are kept, in
+  scan/scripts/report.py. The original fonts are left out. The report uses Inter (scan/assets), under the SIL Open Font License in
+  scan/assets/OFL.txt.
+- Questions about the company, the rights and the projects were removed. The customer answers them in Atlas.
+- scan/scripts: files that differ from the original say so in their first line. spec_content.py and spec_language.py are unchanged.
+- Four industries with their own file types, and UTF-8 names in archive listings on macOS.
+- The listing (scan/walk.py), the saved progress (scan/saved.py), the command (start.py, scan/scanner.py, scan/engine.py) and the
+  file inventory in spec.json and Inventory.xlsx (scan/tables.py, scan/book.py, scan/records.py, scan/contents.py,
+  scan/structure.py, scan/categories.py, scan/projects.py) are additions. So are the counts of code, commits and exported
+  records (scan/scripts/measures.py, scan/repositories.py, scan/exports.py).
+- datacard.py, questions.py, spec_calibration.py and the original references were left out.

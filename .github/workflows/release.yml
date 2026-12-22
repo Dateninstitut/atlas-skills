@@ -1,0 +1,28 @@
+# A pushed tag atlas-data-card-v<version> builds the two release files and publishes them, after all tests have passed.
+name: Release
+on:
+  push:
+    tags: ['atlas-data-card-v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sh scripts/build_release.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The name of the file comes from the version in SKILL.md, so a tag with another version finds no file and stops here.
+        run: >-
+          gh release create "$GITHUB_REF_NAME" "dist/$GITHUB_REF_NAME.tar.gz" dist/SHA256SUMS --verify-tag
+          --title "Atlas Data Card ${GITHUB_REF_NAME#atlas-data-card-v}"
+          --notes "Download both files, compare the checksum and follow the README. Adapted from the TGDC Data Card 1.6.0, see NOTICE.txt."

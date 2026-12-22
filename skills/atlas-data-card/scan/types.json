@@ -1,0 +1,45 @@
+{
+ "schema": "atlas.record-types/2",
+ "all": {
+  "3D model / scene (DCC):model": "fbx ma mb ztl zpr gltf glb usd usda usdc usdz abc hip hiplc hipnc lwo lxo dae 3ds x3d pmx vrm",
+  "3D model / scene (DCC)": "bvh",
+  "Textures and materials": "sbs sbsar spp dds ktx ktx2 pvr astc basis vtf vmt",
+  "HDR / EXR / film frames": "exr",
+  "Game audio banks": "bank wem bnk fsb fev awb xwb xsb",
+  "Game projects and replays": "uexp ubulk uptnl ucas utoc rbxl rbxlx rbxm hkx hkt spriteatlas playable ldtk rofl osr sc2replay w3g wotreplay vpk pk3 pk4 bsa ba2 upk rvdata2 yy",
+  "Source and notebooks": "hlsl hlsli glsl cg cginc shader compute ush gdshader shadergraph wgsl metal",
+  "Programs and packages": "pdb aab ipa xapk msix appx",
+  "Images and artwork": "aseprite kra xcf procreate afphoto afdesign afpub psb",
+  "Audio and video": "opus",
+  "Structured data": "tmx",
+  "Instrument and signal files": "wiff2 rdml vhdr vmrk smrx jdx srs",
+  "Imaging": "czi oib oif oir dm3 dm4 svslide zvi mgz mgh nii.gz",
+  "Sequence and alignment": "ab1 gbk genbank embl 2bit bigwig bedgraph bedpe gff3 gvcf fastq.gz fq.gz fasta.gz fa.gz vcf.gz bed.gz gtf.gz gff.gz gff3.gz sam.gz",
+  "Molecules and structures": "mol mol2 pdbqt cif mmcif mtz inchi cdxml mae maegz",
+  "Research tables and arrays": "pzfx pzf nwb jnb opju",
+  "Electronics design": "kicad_pcb kicad_sch kicad_pro kicad_sym kicad_mod schdoc pcbdoc prjpcb schlib pcblib intlib brd sch lbr pcb gbr ger gtl gbl gto gbo gts gbs gtp gbp gko gm1 gbrjob drl xln d356 cvg dsn olb gds gds2 gdsii oas lef epro eprj fzz",
+  "Simulation and analysis": "inp cdb wbpj wbpz cas msh mph sim nas op2 op4 f06 cae rst rth frd unv hm hmascii cgns cfx fem bdf ans odb",
+  "CAM / CNC program": "tap cnc mpf ngc",
+  "CRM, ERP and accounting": "qbb qbm sage idoc",
+  "Database and warehouse files": "pbix pbit twb twbx qvw qvf fmp12 fp7"
+ },
+ "general": {},
+ "cad": {
+  "CAM / CNC program": "eia min spf mcam mcx emcam emcx",
+  "Other engineering formats": "qif"
+ },
+ "lab": {
+  "Instrument and signal files": "raw eds lcd idat bcl spa dx baf tdf tsf ch uv ms fsa wsp abf edf bdf cdf dta eeg smr qgd scan wiff.scan",
+  "Imaging": "gel afi bif mrc mrcs mnc flex c01 lei stk",
+  "Sequence and alignment": "vcf bcf scf sff gb ape dna sra bw bb wig maf tbi csi pgen pvar psam bim fam ped hic cool mcool nwk newick aln phy sto hmm",
+  "Molecules and structures": "sdf pdb xyz smi cdx pse gro top xtc trr dcd tpr ccp4",
+  "Research tables and arrays": "mtx mtx.gz csv.gz tsv.gz nc hdf hdf5 npy npz parquet arrow feather rdata rds sas7bdat sav opj"
+ },
+ "gaming": {
+  "Game projects and replays": "asset anim controller overridecontroller tmx dem sav wad bsp",
+  "Build and configuration": "meta",
+  "Textures and materials": "mat physicmaterial rendertexture",
+  "Game audio banks": "acb",
+  "Source and notebooks": "usf vert frag geom comp fx"
+ }
+}

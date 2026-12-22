@@ -1,0 +1,49 @@
+# The scan on made-up drives, on every system and Python version it supports.
+name: Tests
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  scan:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python: ['3.12', '3.13', '3.14', '3.15']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Packages for the tests
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r skills/atlas-data-card/scan/requirements.lock
+      - name: Tests
+        run: python -B tests/test_scan.py
+      # What a data partner does: unpack the release, run the one command with its own setup from PyPI, continue once.
+      - name: The release from start to finish
+        run: |
+          sh scripts/build_release.sh
+          mkdir partner && tar -xzf dist/atlas-data-card-v*.tar.gz -C partner
+          python tests/samples.py drives
+          cd partner
+          scan() { python atlas-data-card/start.py --edition cad --source "../drives/Drive A" --source "../drives/Drive B" --output report --work work --yes "$@"; }
+          python atlas-data-card/start.py --drives
+          scan --stop-after 30 && exit 1 || test $? -eq 3
+          scan
+          ls report/*/spec.json "report/"*"/Data Card.pdf"
+          python atlas-data-card/start.py --forget --work work
+          test ! -e "work/Atlas scan"
