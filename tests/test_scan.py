@@ -493,7 +493,7 @@ class StartFile(unittest.TestCase):
         self.assertEqual((code, 'Preparing' in text, self.environments()), (0, False, []), text)
 
     def test_wrong_package_is_refused_and_nothing_stays(self):
-        self.lock.write_text(re.sub('sha256:..', 'sha256:00', self.lock.read_text()))
+        self.lock.write_text(re.sub('sha256:.*', 'sha256:' + 64 * '0', self.lock.read_text()))
         text, code = self.start()
         self.assertEqual((code, self.environments()), (1, []), text)
         self.assertIn('could not be installed', text)
